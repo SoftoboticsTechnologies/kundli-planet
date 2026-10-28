@@ -809,6 +809,10 @@
     var minW = n.small ? "" : (gridCols + (n.feature ? 1 : 0) >= 3 ? ' style="min-width:760px"' : ' style="min-width:560px"');
     return '<div class="kp-mega' + (n.small ? " kp-mega-sm" : "") + (n.right ? " kp-mega-right" : "") + '"' + minW + ">" + h + "</div>";
   }
+  function renderPromo(l) {
+    var hi = l === "hi";
+    return '<a href="https://rashiring.com" target="_blank" rel="noopener"><span class="kp-promo-ic">' + icon("gem") + '</span><span class="kp-promo-txt">' + (hi ? "रत्न, राशि ब्रेसलेट और ज्योतिषीय उत्पादों के लिए विज़िट करें —" : "For gemstones, zodiac bracelets and astrology products, visit —") + '</span><strong>rashiring.com' + icon("arrow") + "</strong></a>";
+  }
   function renderHeader(l) {
     var nav = NAV(), active = NAV_OF_CAT[cat] || "";
     var hi = l === "hi";
@@ -904,7 +908,6 @@
     h += col("Resources", "संसाधन", [[R.blog, "Articles", "लेख"], [R.vedic, "Astrology Guide", "ज्योतिष मार्गदर्शिका"], [R.remedies, "Remedies", "उपाय"], [R.festivals, "Festivals", "त्यौहार"], [R.faq, "FAQs", "सामान्य प्रश्न"], [R.baby, "Baby Names", "शिशु नाम"]]);
     h += col("Company", "कंपनी", [[R.about, "About", "हमारे बारे में"], [R.contact, "Contact", "संपर्क"], [R.career, "Consultation", "परामर्श"], [R.privacy, "Privacy Policy", "गोपनीयता नीति"], [R.terms, "Terms", "नियम एवं शर्तें"], [R.disclaimer, "Disclaimer", "अस्वीकरण"]]);
     h += "</div>";
-    h += '<div class="kp-footer-rashiring"><a href="https://rashiring.com" target="_blank" rel="noopener"><span class="kp-footer-rashiring-ic">' + icon("gem") + "</span><span>" + (hi ? "रत्न, राशि ब्रेसलेट और ज्योतिषीय उत्पादों के लिए विज़िट करें :" : "For gemstones, zodiac bracelets and astrology products, visit:") + '</span><strong>rashiring.com' + icon("arrow") + "</strong></a></div>";
     h += '<div class="kp-footer-bottom"><span>© ' + new Date().getFullYear() + (hi ? " कुंडली प्लैनेट, भागलपुर, बिहार। सर्वाधिकार सुरक्षित।" : " Kundli Planet, Bhagalpur, Bihar. All rights reserved.") + '</span>';
     // h += '<span class="kp-footer-powered"><span>' + (hi ? "द्वारा संचालित" : "Powered By") + '</span><a href="https://www.dripfunnel.com/in/" target="_blank" rel="noopener" aria-label="DripFunnel"><img src="Kundli%20planet%20assets/dripfunnel/DRIPFUNNEL%20white%20logo.png" alt="DripFunnel" width="124" height="22" loading="lazy"></a></span>';
     h += '</div>';
@@ -956,6 +959,9 @@
       els.header = doc.createElement("header");
       els.header.className = "kp-header";
       body.insertBefore(els.header, body.firstChild);
+      els.promo = doc.createElement("div");
+      els.promo.className = "kp-promo";
+      body.insertBefore(els.promo, els.header);
       els.back = doc.createElement("div");
       els.back.className = "kp-drawer-back";
       els.back.setAttribute("data-kp-drawer-close", "");
@@ -980,6 +986,7 @@
     var l = lang();
     if (renderedLang !== l) {
       renderedLang = l;
+      els.promo.innerHTML = renderPromo(l);
       els.header.innerHTML = renderHeader(l);
       els.drawer.innerHTML = renderDrawer(l);
       els.drawer.setAttribute("aria-label", l === "hi" ? "मेन्यू" : "Menu");

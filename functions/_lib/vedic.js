@@ -411,6 +411,47 @@ export function vedhaDosha(boyChart, girlChart) {
 const MANGLIK_HOUSES = [1, 2, 4, 7, 8, 12];
 const ord = n => n + (n === 1 ? "st" : n === 2 ? "nd" : n === 3 ? "rd" : "th");
 
+// Manglik rule lists as the previous provider (AstrologyAPI) reports them -
+// reproduced exactly on 40/40 test charts: Sun, Mars, Saturn, Rahu and Ketu
+// placed in, or aspecting, houses 1/2/4/7/8/12 counted from the Lagna (whole-sign
+// houses; aspects: all 7th, Mars 4/8, Saturn 3/10, Rahu/Ketu 5/9). Each rule has
+// one fixed sentence, which depends on the planet (placement) or house (aspect).
+const RULE_PLANETS = ["Sun", "Mars", "Saturn", "Rahu", "Ketu"];
+const RULE_ASPECTS = { Sun: [7], Mars: [4, 7, 8], Saturn: [3, 7, 10], Rahu: [5, 7, 9], Ketu: [5, 7, 9] };
+const HOUSE_WORD = ["First", "Second", "Third", "Fourth", "Fifth", "Sixth", "Seventh", "Eighth", "Ninth", "Tenth", "Eleventh", "Twelfth"];
+const HOUSE_HI = ["प्रथम", "द्वितीय", "तृतीय", "चतुर्थ", "पंचम", "षष्ठ", "सप्तम", "अष्टम", "नवम", "दशम", "एकादश", "द्वादश"];
+function placementRule(p, h) {
+  const H = HOUSE_WORD[h - 1], hHi = HOUSE_HI[h - 1] + " भाव", pHi = PLANET_HI[p];
+  if (p === "Mars") return [`${H} house is occupied by planet Mars in your birth chart.`, `आपकी जन्म कुंडली में ${hHi} में ${pHi} ग्रह स्थित है।`];
+  if (p === "Saturn") return [`Planet Saturn is in ${H} house in your horoscope.`, `आपकी कुंडली में ${pHi} ग्रह ${hHi} में है।`];
+  return [`Planet ${p} is situated in ${H} house in your birth chart.`, `आपकी जन्म कुंडली में ${pHi} ग्रह ${hHi} में स्थित है।`];
+}
+function aspectRule(p, h) {
+  const H = HOUSE_WORD[h - 1], hHi = HOUSE_HI[h - 1] + " भाव", pHi = PLANET_HI[p];
+  if (h === 1) return [`Your first house in birth chart is aspected by planet ${p}.`, `आपकी जन्म कुंडली के ${hHi} पर ${pHi} ग्रह की दृष्टि है।`];
+  if (h === 2 || h === 8) return [`${p} is aspecting ${H.toLowerCase()} house of your birth chart.`, `${pHi} की दृष्टि आपकी जन्म कुंडली के ${hHi} पर है।`];
+  return [`${H} house of your birth chart is aspected by ${p}${h === 12 ? "." : ""}`, `आपकी जन्म कुंडली के ${hHi} पर ${pHi} की दृष्टि है।`];
+}
+export function manglikRuleLists(chart) {
+  const placed = [], aspected = [];
+  for (const p of RULE_PLANETS) {
+    if (!chart.by[p]) continue;
+    const h = houseFrom(chart.asc, signIdx(chart.by[p].fullDegree));
+    if (MANGLIK_HOUSES.includes(h)) placed.push([h, p]);
+    for (const a of RULE_ASPECTS[p]) {
+      const ah = ((h + a - 2) % 12) + 1;
+      if (MANGLIK_HOUSES.includes(ah)) aspected.push([ah, p]);
+    }
+  }
+  const byHouse = (x, y) => x[0] - y[0] || RULE_PLANETS.indexOf(x[1]) - RULE_PLANETS.indexOf(y[1]);
+  const house = placed.sort(byHouse).map(([h, p]) => placementRule(p, h));
+  const aspect = aspected.sort(byHouse).map(([h, p]) => aspectRule(p, h));
+  return {
+    based_on_house: house.map(r => r[0]), based_on_house_hi: house.map(r => r[1]),
+    based_on_aspect: aspect.map(r => r[0]), based_on_aspect_hi: aspect.map(r => r[1])
+  };
+}
+
 // kujaScore = VedAstro KujaDosaScore. It is a raw strength score (values above
 // 100 occur), not a percentage, so it is passed through as kuja_dosa_score only.
 export function manglik(chart, kujaScore) {
@@ -422,8 +463,6 @@ export function manglik(chart, kujaScore) {
   const house = [], houseHi = [];
   if (MANGLIK_HOUSES.includes(fromLagna)) { house.push(`Mars is in the ${ord(fromLagna)} house from the Lagna`); houseHi.push(`मंगल लग्न से ${ordHi(fromLagna)} भाव में है`); }
   if (MANGLIK_HOUSES.includes(fromMoon)) { house.push(`Mars is in the ${ord(fromMoon)} house from the Moon`); houseHi.push(`मंगल चंद्र से ${ordHi(fromMoon)} भाव में है`); }
-  // Mars aspects the 4th, 7th and 8th houses counted from itself.
-  const aspects7th = [4, 7, 8].some(a => ((fromLagna + a - 2) % 12) + 1 === 7);
   const cancel = [], cancelHi = [];
   if (marsSign === 0 || marsSign === 7) { cancel.push(`Mars is in its own sign (${SIGNS[marsSign]})`); cancelHi.push(`मंगल अपनी राशि (${SIGNS_HI[marsSign]}) में है`); }
   if (marsSign === 9) { cancel.push("Mars is exalted in Capricorn"); cancelHi.push("मंगल मकर राशि में उच्च का है"); }
@@ -432,11 +471,9 @@ export function manglik(chart, kujaScore) {
   const isPresent = present && !cancelled;
   const score = parseFloat(kujaScore);
   return {
-    manglik_present_rule: {
-      based_on_aspect: aspects7th ? ["Mars aspects the 7th house from the Lagna"] : [],
-      based_on_aspect_hi: aspects7th ? ["मंगल की दृष्टि लग्न से सातवें भाव पर है"] : [],
-      based_on_house: house, based_on_house_hi: houseHi
-    },
+    // The detailed rule lists follow the previous provider exactly; the
+    // present / not-present verdict above stays on the classical Mars rule.
+    manglik_present_rule: manglikRuleLists(chart),
     manglik_cancel_rule: cancel, manglik_cancel_rule_hi: cancelHi,
     is_mars_manglik_cancelled: cancelled,
     manglik_status: isPresent ? "Present" : cancelled ? "Cancelled" : "Not present",

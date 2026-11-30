@@ -1,7 +1,7 @@
 /*
  * Kundli Planet — supplementary third-party astrology API integrations.
  * Plain global-scope script (no bundler/module system on this site — see support.js).
- * Exposes window.AstroAPIs. Separate from kundli-engine.js (AstroYogi-backed
+ * Exposes window.AstroAPIs. Separate from kundli-engine.js (VedAstro-backed
  * birth-chart/numerology engine used by Kundli.dc.html) — these are the
  * lighter public feeds used for the Panchang, Festivals and Horoscope pages.
  */

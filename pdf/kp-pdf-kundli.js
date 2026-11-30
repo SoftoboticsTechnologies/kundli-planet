@@ -27,7 +27,14 @@
     var T = kt.t || {};
     var NA = T.naText;
     var v = function (x) { var s = clean(x); return (!s || s === NA || s === "--") ? "" : s; };
-    var ok = function (key) { return K[key] && K[key].status === "success" && K[key].data ? K[key].data : null; };
+    // Gem, numerology and rudraksha values are the previous provider's English
+    // strings, which the Hindi dictionary below was built for, so they are
+    // translated from English rather than taken from the "_hi" siblings.
+    var FROM_ENGLISH = { gemstone: 1, numerology: 1, rudraksha: 1 };
+    var ok = function (key) {
+      var d = K[key] && K[key].status === "success" && K[key].data ? K[key].data : null;
+      return d && lang === "hi" && !FROM_ENGLISH[key] ? KP.preferHi(d) : d;
+    };
     var rep = K.report || null;
     var basic = (rep && rep.basicDetails) || (kt.report && kt.report.basicDetails) || {};
     var det = (rep && rep.kundliDetails) || (kt.report && kt.report.kundliDetails) || {};

@@ -1452,6 +1452,8 @@ class Component extends DCLogic {
       }
       return null;
     };
+    // Server text fields carry a "<key>_hi" Hindi sibling for the Hindi UI.
+    const loc = (o, k) => (hi && o && o[k + "_hi"] != null && o[k + "_hi"] !== "" ? o[k + "_hi"] : o && o[k]);
 
     const kManglikStatus = statusOf("manglik");
     let kManglik = Object.assign(emptyVerdictCard(), { isLoading: kManglikStatus === "loading", isError: kManglikStatus === "error" });
@@ -1460,7 +1462,7 @@ class Component extends DCLogic {
       const isYes = !!m.is_present;
       kManglik = Object.assign(kManglik, {
         isSuccess: true, verdict: isYes ? T.verdictPresent : T.verdictNotPresent,
-        detail: textFromField(m.manglik_report) || (isYes ? T.verdictPresent : T.verdictNotPresent),
+        detail: textFromField(loc(m, "manglik_report")) || (isYes ? T.verdictPresent : T.verdictNotPresent),
         cardStyle: cardStyle(isYes), badgeStyle: badgeStyle(isYes)
       });
     }
@@ -1472,7 +1474,7 @@ class Component extends DCLogic {
       const isYes = !!ks.present;
       kKaalSarp = Object.assign(kKaalSarp, {
         isSuccess: true, verdict: isYes ? T.verdictPresent : T.verdictNotPresent,
-        detail: textFromField(ks.report) || textFromField(ks.one_line) || (isYes ? T.verdictPresent : T.verdictNotPresent),
+        detail: textFromField(ks.report) || textFromField(loc(ks, "one_line")) || (isYes ? T.verdictPresent : T.verdictNotPresent),
         cardStyle: cardStyle(isYes), badgeStyle: badgeStyle(isYes)
       });
     }
@@ -1484,7 +1486,7 @@ class Component extends DCLogic {
       const isActive = !!ss.sadhesati_status;
       kSadeSati = Object.assign(kSadeSati, {
         isSuccess: true, verdict: isActive ? T.verdictActive : T.verdictNotActive,
-        detail: textFromField(ss.is_undergoing_sadhesati) || (isActive ? T.verdictActive : T.verdictNotActive),
+        detail: textFromField(loc(ss, "is_undergoing_sadhesati")) || (isActive ? T.verdictActive : T.verdictNotActive),
         cardStyle: cardStyle(isActive), badgeStyle: badgeStyle(isActive)
       });
     }
@@ -1496,7 +1498,7 @@ class Component extends DCLogic {
       const isYes = !!pd.is_pitri_dosha_present;
       kPitraDosh = Object.assign(kPitraDosh, {
         isSuccess: true, verdict: isYes ? T.verdictPresent : T.verdictNotPresent,
-        detail: textFromField(pd.conclusion) || (isYes ? T.verdictPresent : T.verdictNotPresent),
+        detail: textFromField(loc(pd, "conclusion")) || (isYes ? T.verdictPresent : T.verdictNotPresent),
         cardStyle: cardStyle(isYes), badgeStyle: badgeStyle(isYes)
       });
     }
@@ -1512,10 +1514,10 @@ class Component extends DCLogic {
     if (kManglik.isSuccess && kManglik.verdict === T.verdictPresent) kRemedyCards.push({ title: T.manglikH, body: T.remediesManglik });
     if (kKaalSarp.isSuccess && kKaalSarp.verdict === T.verdictPresent) kRemedyCards.push({ title: T.kaalSarpH, body: T.remediesKaalSarp });
     if (kPitraDosh.isSuccess && kPitraDosh.verdict === T.verdictPresent && K.pitraDosh.data && Array.isArray(K.pitraDosh.data.remedies) && K.pitraDosh.data.remedies.length) {
-      kRemedyCards.push({ title: T.pitruH, body: T.remediesPitraDosh + " " + K.pitraDosh.data.remedies.join(" ") });
+      kRemedyCards.push({ title: T.pitruH, body: T.remediesPitraDosh + " " + loc(K.pitraDosh.data, "remedies").join(" ") });
     }
     if (kSadeSati.isSuccess && kSadeSati.verdict === T.verdictActive && statusOf("sadeSatiRemedies") === "success" && K.sadeSatiRemedies.data && Array.isArray(K.sadeSatiRemedies.data.remedies) && K.sadeSatiRemedies.data.remedies.length) {
-      kRemedyCards.push({ title: T.sadeSatiH, body: T.remediesSadeSatiListIntro + " " + K.sadeSatiRemedies.data.remedies.join(" ") });
+      kRemedyCards.push({ title: T.sadeSatiH, body: T.remediesSadeSatiListIntro + " " + loc(K.sadeSatiRemedies.data, "remedies").join(" ") });
     }
 
     const kMajorDashaStatus = statusOf("majorDasha");
@@ -1556,9 +1558,9 @@ class Component extends DCLogic {
       isLoading: kRudrakshaStatus === "loading", isError: kRudrakshaStatus === "error",
       isSuccess: kRudrakshaStatus === "success" && kRudrakshaHasContent,
       isEmpty: kRudrakshaStatus === "success" && !kRudrakshaHasContent,
-      name: kRudrakshaData ? orNA(kRudrakshaData.name) : NA,
-      recommend: kRudrakshaData ? orNA(kRudrakshaData.recommend) : NA,
-      detail: kRudrakshaData ? orNA(kRudrakshaData.detail) : NA
+      name: kRudrakshaData ? orNA(loc(kRudrakshaData, "name")) : NA,
+      recommend: kRudrakshaData ? orNA(loc(kRudrakshaData, "recommend")) : NA,
+      detail: kRudrakshaData ? orNA(loc(kRudrakshaData, "detail")) : NA
     };
 
     const kNumerologyStatus = (K.numerology && K.numerology.status) || "idle";

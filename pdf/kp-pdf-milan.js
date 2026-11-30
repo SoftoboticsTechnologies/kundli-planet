@@ -24,6 +24,7 @@
   KP.normalizeMilan = function (mt, res, lang) {
     mt = mt || {};
     res = res || {};
+    if (lang === "hi") res = KP.preferHi(res);
     function person(p) {
       p = p || {};
       var inp = p.input || {};

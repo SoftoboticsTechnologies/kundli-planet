@@ -12,3 +12,7 @@ compatibility_flags = ["nodejs_compat"]
 #   npx wrangler pages secret put PAYU_SALT
 # Local dev only: copy .dev.vars.example to .dev.vars (gitignored) and fill
 # in test keys - `wrangler pages dev .` reads it automatically.
+# VEDASTRO_API_KEY (Kundli / Kundli Milan astrology data, $1/month at
+# https://vedastro.org/API.html) is a secret too - without it VedAstro's free
+# tier allows only 5 calls/minute across ALL visitors (one Kundli = 3 calls, one Milan = 4):
+#   npx wrangler pages secret put VEDASTRO_API_KEY

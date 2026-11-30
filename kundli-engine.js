@@ -1,8 +1,9 @@
 /*
  * Kundli Planet — Kundli & Kundli Milan data engine.
  * Plain global-scope script (no bundler/module system on this site — see support.js).
- * Exposes window.KundliEngine. All astrology values shown to users must originate
- * from these API calls; never invent planetary/dosha/dasha/prediction data here.
+ * Exposes window.KundliEngine. All astrology values come from /api/astro
+ * (functions/api/astro/[[path]].js): raw ephemeris from VedAstro plus fixed
+ * classical rules in functions/_lib/vedic.js. Never invent values here.
  */
 (function (global) {
   "use strict";
@@ -14,25 +15,9 @@
     // relying on this in a commercial deployment.
     geocodingUrl: "https://geocoding-api.open-meteo.com/v1/search",
     timezoneUrl: "/api/astro/GetTimezoneDST",
-    kundliUrl: "/api/astro/GetAstroDetail",
-    kundliMatchingUrl: "/api/astro/GetKundliMatching",
-    kundliMatchingAstroUrl: "/api/astro/GetKundliMatchingAstroDetails",
-    kundliMatchingDoshaUrl: "/api/astro/GetKundliMatchingDoshaDetails",
-    kundliMatchingAshtakootUrl: "/api/astro/GetKundliMatchingAshtakootDetails",
-    kundliMatchingManglikUrl: "/api/astro/GetKundliMatchingManglikReport",
-    horaChartUrl: "/api/astro/GetHoraChart",
-    numerologyUrl: "/api/astro/GetNumeroTable",
-    nakshatraPredictionUrl: "/api/astro/GetDailyNakshatraPredictionDetail",
-    planetaryUrl: "/api/astro/GetPlanetryDetail",
-    manglikUrl: "/api/astro/GetManglik",
-    kalsarpaUrl: "/api/astro/GetKalsarpaDetails",
-    pitraDoshUrl: "/api/astro/GetPitraDoshReport",
-    sadeSatiStatusUrl: "/api/astro/GetSadhesatiCurrentStatus",
-    sadeSatiRemediesUrl: "/api/astro/GetSadhesatiRemedies",
-    majorDashaUrl: "/api/astro/GetMajorVdasha",
-    currentDashaUrl: "/api/astro/GetCurrentDasha",
-    gemstoneUrl: "/api/astro/GetBasicGemSuggestion",
-    rudrakshaUrl: "/api/astro/GetRudrakshaSuggestion"
+    // One request returns every Kundli section; one returns the full Milan report.
+    kundliUrl: "/api/astro/Kundli",
+    milanUrl: "/api/astro/Milan"
   };
 
   // Maps the flat fields actually returned by GetNumeroTable to a localized
@@ -127,6 +112,14 @@
     return null;
   }
 
+  // Server text fields carry a "<key>_hi" Hindi sibling; the builders below
+  // pick it when the page passes the Hindi string table.
+  function isHindi(T) { return T === KT_STRINGS.hi; }
+  function pickLang(obj, key, T) {
+    var h = obj[key + "_hi"];
+    return isHindi(T) && h !== null && h !== undefined && h !== "" ? h : obj[key];
+  }
+
   var SIGNS = ["Aries", "Taurus", "Gemini", "Cancer", "Leo", "Virgo", "Libra", "Scorpio", "Sagittarius", "Capricorn", "Aquarius", "Pisces"];
 
   // Bilingual UI strings for the Kundli / Kundli Milan tool, shared by the
@@ -195,7 +188,7 @@
       chartH: "Charts (North Indian Style)",
       chartLagna: "Lagna", chartMoon: "Moon", chartSun: "Sun", chartNavamsa: "Navamsha",
       chartNote1: "House 1 is fixed at the top. Signs are placed anti-clockwise; planets are shown in the house computed for this chart.",
-      chartNote2: "Lagna, Moon, Sun and Navamsha (D9) charts are computed from the real planetary degrees returned by the connected data source. Chalit and other cusp-based charts need precise house-cusp data this source does not provide, so they are not shown.",
+      chartNote2: "Lagna, Moon, Sun and Navamsha (D9) charts are computed from the real planetary degrees returned by the connected data source, using whole-sign houses.",
       doshaH: "Dosha",
       doshaBody: "Manglik, Kaal Sarp, Sade Sati and Pitru Dosha results are not returned by the connected astrology data source, so no verdict is shown here rather than one calculated independently or guessed.",
       manglikH: "Manglik Dosha", kaalSarpH: "Kaal Sarp Dosha", sadeSatiH: "Sade Sati", pitruH: "Pitru Dosha",
@@ -276,7 +269,7 @@
       chartH: "कुंडली चार्ट (उत्तर भारतीय शैली)",
       chartLagna: "लग्न", chartMoon: "चंद्र", chartSun: "सूर्य", chartNavamsa: "नवांश",
       chartNote1: "भाव 1 सबसे ऊपर स्थिर है। राशियां वामावर्त क्रम में रखी गई हैं, ग्रह इस चार्ट के लिए गणना किए गए भाव में दिखाए गए हैं।",
-      chartNote2: "लग्न, चंद्र, सूर्य और नवांश (D9) चार्ट जुड़े हुए डेटा स्रोत से मिली वास्तविक ग्रह डिग्री से गणना किए गए हैं। चलित और अन्य भाव-सीमा आधारित चार्ट के लिए सटीक भाव-सीमा डेटा चाहिए जो यह स्रोत नहीं देता, इसलिए वे नहीं दिखाए गए।",
+      chartNote2: "लग्न, चंद्र, सूर्य और नवांश (D9) चार्ट जुड़े हुए डेटा स्रोत से मिली वास्तविक ग्रह डिग्री से, पूर्ण-राशि भाव पद्धति द्वारा गणना किए गए हैं।",
       doshaH: "दोष",
       doshaBody: "मांगलिक, कालसर्प, साढ़े साती और पितृ दोष के परिणाम जुड़े हुए ज्योतिष डेटा स्रोत से प्राप्त नहीं होते, इसलिए यहां स्वतंत्र रूप से गणना या अनुमानित निर्णय नहीं दिखाया गया है।",
       manglikH: "मांगलिक दोष", kaalSarpH: "कालसर्प दोष", sadeSatiH: "साढ़े साती", pitruH: "पितृ दोष",
@@ -479,66 +472,42 @@
     };
   }
 
-  function fetchAstroDetail(person) {
-    var url = API_CONFIG.kundliUrl + "?" + new URLSearchParams(buildPersonParams(person)).toString();
-    return fetch(url).then(function (r) {
-      if (!r.ok) throw new Error("kundli HTTP " + r.status);
-      return r.json();
-    }).then(function (json) {
-      if (!json || json.Status !== "success" || !json.Data) throw new Error("KUNDLI_BAD_RESPONSE");
-      return json.Data;
-    });
+  // The server returns every section in one response, so the many fetchX()
+  // calls a page fires for one person share a single request. A failed
+  // request is dropped from the cache so a retry can fetch again.
+  var BUNDLES = {};
+  function fetchBundle(url, params) {
+    var key = url + "?" + new URLSearchParams(params).toString();
+    if (!BUNDLES[key]) {
+      BUNDLES[key] = fetch(key).then(function (r) {
+        if (!r.ok) throw new Error("astro HTTP " + r.status);
+        return r.json();
+      }).then(function (json) {
+        if (!json || json.Status !== "success" || !json.Data) throw new Error("ASTRO_BAD_RESPONSE");
+        return json.Data;
+      }).catch(function (err) {
+        delete BUNDLES[key];
+        throw err;
+      });
+    }
+    return BUNDLES[key];
   }
 
-  // The matching endpoint computes an independent ephemeris for each of the two
-  // supplied birth records. Used only by fetchKundliMilan for a genuine
-  // two-person comparison — single-person planetary data now comes from the
-  // dedicated fetchPlanetaryDetail below.
-  function fetchPlanetsFor(person) {
-    var params = {};
-    var pp = buildPersonParams(person);
-    Object.keys(pp).forEach(function (k) { params["m_" + k] = pp[k]; params["f_" + k] = pp[k]; });
-    var url = API_CONFIG.kundliMatchingUrl + "?" + new URLSearchParams(params).toString();
-    return fetch(url).then(function (r) {
-      if (!r.ok) throw new Error("planets HTTP " + r.status);
-      return r.json();
-    }).then(function (json) {
-      if (!json || json.Status !== "success" || !json.Data) throw new Error("PLANETS_BAD_RESPONSE");
-      return json.Data.male_planet_details || [];
-    });
-  }
-
-  // GetPlanetryDetail returns planet names in upper case (e.g. "SUN") plus
-  // western planets (Uranus/Neptune/Pluto) this site's chart/house/Manglik/
-  // Kaal-Sarp model does not use. Normalize casing and keep only the 9
-  // classical grahas + Ascendant, same set the site has always displayed.
-  var PLANET_NAME_NORMALIZE = {
-    SUN: "Sun", MOON: "Moon", MARS: "Mars", MERCURY: "Mercury", JUPITER: "Jupiter",
-    VENUS: "Venus", SATURN: "Saturn", RAHU: "Rahu", KETU: "Ketu", ASCENDANT: "Ascendant"
-  };
-  function fetchPlanetaryDetail(person) {
-    var url = API_CONFIG.planetaryUrl + "?" + new URLSearchParams(buildPersonParams(person)).toString();
-    return fetch(url).then(function (r) {
-      if (!r.ok) throw new Error("planetary HTTP " + r.status);
-      return r.json();
-    }).then(function (json) {
-      if (!json || json.Status !== "success" || !json.Data) throw new Error("PLANETARY_BAD_RESPONSE");
-      var raw = json.Data.Planetry || [];
-      return raw
-        .map(function (p) {
-          var normName = PLANET_NAME_NORMALIZE[String(p.name || "").toUpperCase()];
-          return normName ? Object.assign({}, p, { name: normName }) : null;
-        })
-        .filter(Boolean);
+  // One Kundli section (e.g. "manglik"); a null section means the server
+  // couldn't compute it, which surfaces as that card's error state.
+  function kundliSection(person, key) {
+    return fetchBundle(API_CONFIG.kundliUrl, buildPersonParams(person)).then(function (d) {
+      if (d[key] === null || d[key] === undefined) throw new Error(key + " missing");
+      return d[key];
     }).catch(function (err) {
-      console.error("KundliEngine: fetchPlanetaryDetail failed", err);
-      throw new Error("PLANETARY_FETCH_FAILED");
+      console.error("KundliEngine: " + key + " failed", err);
+      throw new Error(key.toUpperCase() + "_FETCH_FAILED");
     });
   }
 
   // async function fetchKundli(personData) -> real, normalized report
   function fetchKundli(personData) {
-    return Promise.all([fetchAstroDetail(personData), fetchPlanetaryDetail(personData)])
+    return Promise.all([kundliSection(personData, "astro"), kundliSection(personData, "planets")])
       .then(function (results) {
         return normalizeKundliResponse({ basic: results[0], planets: results[1], person: personData });
       })
@@ -691,20 +660,7 @@
     };
   }
 
-  // async function fetchNumerology(personData) -> raw Data object from GetNumeroTable
-  function fetchNumerology(personData) {
-    var url = API_CONFIG.numerologyUrl + "?" + new URLSearchParams(buildPersonParams(personData)).toString();
-    return fetch(url).then(function (r) {
-      if (!r.ok) throw new Error("numerology HTTP " + r.status);
-      return r.json();
-    }).then(function (json) {
-      if (!json || json.Status !== "success" || !json.Data) throw new Error("NUMEROLOGY_BAD_RESPONSE");
-      return json.Data;
-    }).catch(function (err) {
-      console.error("KundliEngine: fetchNumerology failed", err);
-      throw new Error("NUMEROLOGY_FETCH_FAILED");
-    });
-  }
+  function fetchNumerology(personData) { return kundliSection(personData, "numerology"); }
 
   // function buildNumerologyRows(data, T) -> [{label, value}] for every known
   // field actually present in the API response; unrecognized/missing fields
@@ -715,35 +671,22 @@
       var v = data[f.key];
       return v !== null && v !== undefined && v !== "";
     }).map(function (f) {
-      return { label: T[f.labelKey], value: String(data[f.key]) };
+      return { label: T[f.labelKey], value: String(pickLang(data, f.key, T)) };
     });
   }
 
-  // async function fetchNakshatraPrediction(personData) -> raw Data object
-  // from GetDailyNakshatraPredictionDetail
-  function fetchNakshatraPrediction(personData) {
-    var url = API_CONFIG.nakshatraPredictionUrl + "?" + new URLSearchParams(buildPersonParams(personData)).toString();
-    return fetch(url).then(function (r) {
-      if (!r.ok) throw new Error("nakshatra prediction HTTP " + r.status);
-      return r.json();
-    }).then(function (json) {
-      if (!json || json.Status !== "success" || !json.Data) throw new Error("NAKSHATRA_PREDICTION_BAD_RESPONSE");
-      return json.Data;
-    }).catch(function (err) {
-      console.error("KundliEngine: fetchNakshatraPrediction failed", err);
-      throw new Error("NAKSHATRA_PREDICTION_FETCH_FAILED");
-    });
-  }
+  // Daily tara-based prediction for today's Moon vs. the birth nakshatra.
+  function fetchNakshatraPrediction(personData) { return kundliSection(personData, "nakshatraPrediction"); }
 
-  // The AstroYogi prediction endpoint has no language parameter and always
-  // returns English text. For the Hindi UI, that English text is translated
+  // The prediction text is English only. For the Hindi UI, it is translated
   // client-side via MyMemory's free translation API — the underlying
   // prediction content still comes only from the real API response above;
   // this only changes the language it is displayed in.
   var TRANSLATE_CACHE = {};
   function translateToHindi(text) {
     var key = String(text || "").trim();
-    if (!key) return Promise.resolve(text);
+    // Already Hindi (the server sends native Hindi text) - nothing to translate.
+    if (!key || /[\u0900-\u097F]/.test(key)) return Promise.resolve(text);
     if (TRANSLATE_CACHE[key]) return TRANSLATE_CACHE[key];
     // MyMemory's anonymous tier caps each request around 500 chars, so long
     // predictions are split on sentence boundaries and translated in chunks.
@@ -785,7 +728,7 @@
   // for every prediction category actually present in Data.prediction;
   // unrecognized/missing categories are neither invented nor rendered.
   function buildNakshatraPredictionCategories(data, T) {
-    var pred = data && data.prediction;
+    var pred = data && (isHindi(T) && data.prediction_hi ? data.prediction_hi : data.prediction);
     if (!pred) return [];
     return NAKSHATRA_PREDICTION_FIELD_MAP.filter(function (f) {
       var v = pred[f.key];
@@ -795,35 +738,18 @@
     });
   }
 
-  // Shared fetch pattern for the simple "birth params in, Data object out"
-  // Astroyogi endpoints below — identical error handling to fetchNumerology/
-  // fetchNakshatraPrediction, just parameterized by URL and an error label.
-  function fetchSimpleEndpoint(url, person, errLabel) {
-    var fullUrl = url + "?" + new URLSearchParams(buildPersonParams(person)).toString();
-    return fetch(fullUrl).then(function (r) {
-      if (!r.ok) throw new Error(errLabel + " HTTP " + r.status);
-      return r.json();
-    }).then(function (json) {
-      if (!json || json.Status !== "success" || !json.Data) throw new Error(errLabel + "_BAD_RESPONSE");
-      return json.Data;
-    }).catch(function (err) {
-      console.error("KundliEngine: " + errLabel + " failed", err);
-      throw new Error(errLabel + "_FETCH_FAILED");
-    });
-  }
+  function fetchManglik(person) { return kundliSection(person, "manglik"); }
+  function fetchKalsarpa(person) { return kundliSection(person, "kalsarpa"); }
+  function fetchPitraDosh(person) { return kundliSection(person, "pitraDosh"); }
+  function fetchSadeSatiStatus(person) { return kundliSection(person, "sadeSatiStatus"); }
+  function fetchSadeSatiRemedies(person) { return kundliSection(person, "sadeSatiRemedies"); }
+  function fetchMajorDasha(person) { return kundliSection(person, "majorDasha"); }
+  function fetchCurrentDasha(person) { return kundliSection(person, "currentDasha"); }
+  function fetchGemstoneSuggestion(person) { return kundliSection(person, "gemstone"); }
+  function fetchRudrakshaSuggestion(person) { return kundliSection(person, "rudraksha"); }
 
-  function fetchManglik(person) { return fetchSimpleEndpoint(API_CONFIG.manglikUrl, person, "MANGLIK"); }
-  function fetchKalsarpa(person) { return fetchSimpleEndpoint(API_CONFIG.kalsarpaUrl, person, "KALSARPA"); }
-  function fetchPitraDosh(person) { return fetchSimpleEndpoint(API_CONFIG.pitraDoshUrl, person, "PITRA_DOSH"); }
-  function fetchSadeSatiStatus(person) { return fetchSimpleEndpoint(API_CONFIG.sadeSatiStatusUrl, person, "SADE_SATI_STATUS"); }
-  function fetchSadeSatiRemedies(person) { return fetchSimpleEndpoint(API_CONFIG.sadeSatiRemediesUrl, person, "SADE_SATI_REMEDIES"); }
-  function fetchMajorDasha(person) { return fetchSimpleEndpoint(API_CONFIG.majorDashaUrl, person, "MAJOR_DASHA"); }
-  function fetchCurrentDasha(person) { return fetchSimpleEndpoint(API_CONFIG.currentDashaUrl, person, "CURRENT_DASHA"); }
-  function fetchGemstoneSuggestion(person) { return fetchSimpleEndpoint(API_CONFIG.gemstoneUrl, person, "GEMSTONE"); }
-  function fetchRudrakshaSuggestion(person) { return fetchSimpleEndpoint(API_CONFIG.rudrakshaUrl, person, "RUDRAKSHA"); }
-
-  // GetMajorVdasha / GetCurrentDasha return dates as "D-M-YYYY  H:M" (no
-  // leading zeros, irregular spacing) — not safely parseable by `new Date()`.
+  // Dasha dates arrive as "D-M-YYYY H:M" (no leading zeros) — not safely
+  // parseable by `new Date()`.
   function parseApiDashaDate(str) {
     if (!str) return null;
     var parts = String(str).trim().split(/\s+/);
@@ -863,15 +789,13 @@
         var v = d[f.key];
         return v !== null && v !== undefined && String(v).trim() !== "";
       }).map(function (f) {
-        return { label: T[f.labelKey], value: String(d[f.key]).trim() };
+        return { label: T[f.labelKey], value: String(pickLang(d, f.key, T)).trim() };
       });
       return { label: T[c.labelKey], image: resolveGemImage(d.name) || d.gem_image || null, rows: rows };
     });
   }
 
-  // Shared param builder + fetch pattern for the two-person "m_.../f_..."
-  // Kundli Milan endpoints (astro/dosha/ashtakoot/manglik report), mirroring
-  // fetchSimpleEndpoint's single-person pattern above.
+  // "m_..." = person 1 (boy), "f_..." = person 2 (girl).
   function buildMatchingParams(person1, person2) {
     var params = {};
     var p1 = buildPersonParams(person1), p2 = buildPersonParams(person2);
@@ -879,30 +803,8 @@
     Object.keys(p2).forEach(function (k) { params["f_" + k] = p2[k]; });
     return params;
   }
-  function fetchMatchingEndpoint(url, person1, person2, errLabel) {
-    var fullUrl = url + "?" + new URLSearchParams(buildMatchingParams(person1, person2)).toString();
-    return fetch(fullUrl).then(function (r) {
-      if (!r.ok) throw new Error(errLabel + " HTTP " + r.status);
-      return r.json();
-    }).then(function (json) {
-      if (!json || json.Status !== "success" || !json.Data) throw new Error(errLabel + "_BAD_RESPONSE");
-      return json.Data;
-    }).catch(function (err) {
-      console.error("KundliEngine: " + errLabel + " failed", err);
-      throw new Error(errLabel + "_FETCH_FAILED");
-    });
-  }
-  function fetchKundliMatchingAstroDetails(person1, person2) { return fetchMatchingEndpoint(API_CONFIG.kundliMatchingAstroUrl, person1, person2, "MATCHING_ASTRO"); }
-  function fetchKundliMatchingDoshaDetails(person1, person2) { return fetchMatchingEndpoint(API_CONFIG.kundliMatchingDoshaUrl, person1, person2, "MATCHING_DOSHA"); }
-  function fetchKundliMatchingAshtakootDetails(person1, person2) { return fetchMatchingEndpoint(API_CONFIG.kundliMatchingAshtakootUrl, person1, person2, "MATCHING_ASHTAKOOT"); }
-  function fetchKundliMatchingManglikReport(person1, person2) { return fetchMatchingEndpoint(API_CONFIG.kundliMatchingManglikUrl, person1, person2, "MATCHING_MANGLIK"); }
 
-  // GetHoraChart returns Data.Chart as exactly 12 entries already ordered
-  // house 1 -> house 12 (Chart[0].sign === the ascendant sign), so no
-  // house-offset math is needed the way buildHouses() does for fetchKundli.
-  function fetchHoraChart(person) {
-    return fetchSimpleEndpoint(API_CONFIG.horaChartUrl, person, "HORA_CHART").then(function (d) { return d.Chart || []; });
-  }
+  // Lagna chart: exactly 12 entries ordered house 1 -> 12 (entry 0 = ascendant sign).
   function buildHoraChartHouses(chartArr) {
     return (chartArr || []).map(function (h) {
       return {
@@ -943,8 +845,8 @@
         key: k,
         attribute: k.charAt(0).toUpperCase() + k.slice(1),
         male: val(d.male_koot_attribute), female: val(d.female_koot_attribute),
-        outOf: d.total_points, received: d.received_points, area: val(d.description),
-        observation: val(d.Extra_Description)
+        outOf: d.total_points, received: d.received_points, area: val(d.description), areaHi: val(d.description_hi),
+        observation: val(d.Extra_Description), observationHi: val(d.Extra_Description_hi)
       };
     });
     var total = data.total ? {
@@ -960,6 +862,10 @@
     return {
       basedOnAspect: (m.manglik_present_rule && m.manglik_present_rule.based_on_aspect) || [],
       basedOnHouse: (m.manglik_present_rule && m.manglik_present_rule.based_on_house) || [],
+      basedOnAspectHi: (m.manglik_present_rule && m.manglik_present_rule.based_on_aspect_hi) || null,
+      basedOnHouseHi: (m.manglik_present_rule && m.manglik_present_rule.based_on_house_hi) || null,
+      statusHi: m.manglik_status_hi || null,
+      reportHi: m.manglik_report_hi || null,
       cancelRules: m.manglik_cancel_rule || [],
       isCancelled: !!m.is_mars_manglik_cancelled,
       status: m.manglik_status || null,
@@ -972,25 +878,17 @@
 
   // async function fetchKundliMatchingReport(person1, person2) -> the real,
   // normalized Kundli Milan report backing the tabbed Basic Details / Dosha /
-  // Planet Details / Lagna Chart view: fires all five matching-specific
-  // Astroyogi endpoints plus GetHoraChart (once per person) in parallel.
+  // Planet Details / Lagna Chart view. The 36-point Ashtakoot score is
+  // computed server-side from both Moon positions (functions/_lib/vedic.js).
   function fetchKundliMatchingReport(person1, person2) {
-    return Promise.all([
-      fetchMatchingEndpoint(API_CONFIG.kundliMatchingUrl, person1, person2, "MATCHING_PLANETS"),
-      fetchKundliMatchingAstroDetails(person1, person2),
-      fetchKundliMatchingDoshaDetails(person1, person2),
-      fetchKundliMatchingAshtakootDetails(person1, person2),
-      fetchKundliMatchingManglikReport(person1, person2),
-      fetchHoraChart(person1),
-      fetchHoraChart(person2)
-    ]).then(function (results) {
-      var planetsData = results[0] || {};
-      var astro = results[1] || {};
-      var dosha = results[2] || {};
-      var ashtakootData = results[3] || {};
-      var manglikData = results[4] || {};
-      var chart1 = results[5] || [];
-      var chart2 = results[6] || [];
+    return fetchBundle(API_CONFIG.milanUrl, buildMatchingParams(person1, person2)).then(function (d) {
+      var planetsData = d.planets || {};
+      var astro = d.astro || {};
+      var dosha = d.dosha || {};
+      var ashtakootData = d.ashtakoot || {};
+      var manglikData = d.manglik || {};
+      var chart1 = d.chartMale || [];
+      var chart2 = d.chartFemale || [];
       var ashtakoot = buildAshtakootRows(ashtakootData);
       return {
         person1: {
@@ -1014,7 +912,8 @@
           rajjuDosha: dosha.rajju_dosha ? !!dosha.rajju_dosha.status : null,
           vedhaDosha: dosha.vedha_dosha ? !!dosha.vedha_dosha.status : null,
           conclusionMatch: dosha.conclusion ? !!dosha.conclusion.match : null,
-          conclusionReport: dosha.conclusion ? (dosha.conclusion.match_report || dosha.conclusion.report) : null
+          conclusionReport: dosha.conclusion ? (dosha.conclusion.match_report || dosha.conclusion.report) : null,
+          conclusionReportHi: dosha.conclusion ? (dosha.conclusion.match_report_hi || null) : null
         },
         ashtakoot: ashtakoot,
         manglikConclusion: manglikData.conclusion || null
@@ -1022,45 +921,6 @@
     }).catch(function (err) {
       console.error("KundliEngine: fetchKundliMatchingReport failed", err);
       throw new Error("MATCHING_REPORT_FETCH_FAILED");
-    });
-  }
-
-  // async function fetchKundliMilan(person1, person2)
-  // NOTE: No dedicated Ashtakoot/Guna-Milan scoring endpoint was found publicly
-  // exposed alongside GetTimezoneDST / GetAstroDetail. GetKundliMatching exists
-  // and returns each person's *real* planetary positions, so we use it for a
-  // genuine side-by-side chart comparison — but we do NOT compute or display a
-  // 36-point guna score ourselves, since that would mean building a second,
-  // unverified astrology engine and presenting an unofficial number as if the
-  // API produced it. gunaScoreAvailable stays false until a real scoring
-  // endpoint is confirmed and wired in here.
-  function fetchKundliMilan(person1, person2) {
-    var params = {};
-    var p1 = buildPersonParams(person1), p2 = buildPersonParams(person2);
-    Object.keys(p1).forEach(function (k) { params["m_" + k] = p1[k]; });
-    Object.keys(p2).forEach(function (k) { params["f_" + k] = p2[k]; });
-    var url = API_CONFIG.kundliMatchingUrl + "?" + new URLSearchParams(params).toString();
-    return fetch(url).then(function (r) {
-      if (!r.ok) throw new Error("matching HTTP " + r.status);
-      return r.json();
-    }).then(function (json) {
-      if (!json || json.Status !== "success" || !json.Data) throw new Error("MATCHING_BAD_RESPONSE");
-      var normPerson1 = normalizeKundliResponse({ basic: {}, planets: json.Data.male_planet_details || [], person: person1 });
-      var normPerson2 = normalizeKundliResponse({ basic: {}, planets: json.Data.female_planet_details || [], person: person2 });
-      return {
-        person1: normPerson1,
-        person2: normPerson2,
-        gunaScoreAvailable: false,
-        gunaScore: null,
-        maxGunaScore: 36,
-        koots: [],
-        manglik: null,
-        nadiDosha: null,
-        bhakootDosha: null
-      };
-    }).catch(function (err) {
-      console.error("KundliEngine: fetchKundliMilan failed", err);
-      throw new Error("MILAN_FETCH_FAILED");
     });
   }
 
@@ -1073,13 +933,7 @@
     getLocationDetails: getLocationDetails,
     getTimezone: getTimezone,
     fetchKundli: fetchKundli,
-    fetchKundliMilan: fetchKundliMilan,
     fetchKundliMatchingReport: fetchKundliMatchingReport,
-    fetchKundliMatchingAstroDetails: fetchKundliMatchingAstroDetails,
-    fetchKundliMatchingDoshaDetails: fetchKundliMatchingDoshaDetails,
-    fetchKundliMatchingAshtakootDetails: fetchKundliMatchingAshtakootDetails,
-    fetchKundliMatchingManglikReport: fetchKundliMatchingManglikReport,
-    fetchHoraChart: fetchHoraChart,
     buildHoraChartHouses: buildHoraChartHouses,
     fetchNumerology: fetchNumerology,
     buildNumerologyRows: buildNumerologyRows,

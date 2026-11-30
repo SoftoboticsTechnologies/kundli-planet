@@ -1,3 +1,4 @@
 PAYU_KEY=your_merchant_key
 PAYU_SALT=your_salt_v1_here
 PAYU_MODE=test
+VEDASTRO_API_KEY=

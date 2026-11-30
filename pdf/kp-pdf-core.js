@@ -144,6 +144,23 @@
   function has(v) { return clean(v) !== ""; }
   KP.has = has;
 
+  // Server text fields carry a native Hindi sibling ("<key>_hi" in raw API
+  // data, "<key>Hi" in engine-normalized data). For Hindi reports, returns a
+  // copy using those siblings so the curated Hindi is printed instead of a
+  // machine translation of the English.
+  function preferHi(v) {
+    if (Array.isArray(v)) return v.map(preferHi);
+    if (!v || typeof v !== "object" || v instanceof Date) return v;
+    var out = {};
+    Object.keys(v).forEach(function (k) {
+      if (/(_hi|Hi)$/.test(k)) return;
+      var h = v[k + "_hi"] !== undefined ? v[k + "_hi"] : v[k + "Hi"];
+      out[k] = preferHi(h !== undefined && h !== null && h !== "" ? h : v[k]);
+    });
+    return out;
+  }
+  KP.preferHi = preferHi;
+
   function roundRectPath(x, y, w, h, r, corners) {
     corners = corners || { tl: 1, tr: 1, br: 1, bl: 1 };
     r = Math.max(0, Math.min(r, w / 2, h / 2));

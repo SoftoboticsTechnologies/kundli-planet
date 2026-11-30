@@ -1143,10 +1143,10 @@ class Component extends DCLogic {
     const manglikDetail = pm => {
       if (!pm) return { basedOnAspect: [], basedOnHouse: [], effectText: NA, report: NA };
       return {
-        basedOnAspect: pm.basedOnAspect || [],
-        basedOnHouse: pm.basedOnHouse || [],
-        effectText: pm.status ? (T.manglikDoshaIs + " " + pm.status) : NA,
-        report: orNA(pm.report)
+        basedOnAspect: (hi && pm.basedOnAspectHi) || pm.basedOnAspect || [],
+        basedOnHouse: (hi && pm.basedOnHouseHi) || pm.basedOnHouse || [],
+        effectText: pm.status ? (T.manglikDoshaIs + " " + ((hi && pm.statusHi) || pm.status)) : NA,
+        report: orNA((hi && pm.reportHi) || pm.report)
       };
     };
     const bannerStyle = ok => "border-radius:16px;padding:18px 22px;" + (ok
@@ -1196,7 +1196,7 @@ class Component extends DCLogic {
         ]
       };
       mAshtakoot = {
-        rows: (res.ashtakoot.rows || []).map(r => ({ attribute: r.attribute, male: orNA(r.male), female: orNA(r.female), outOf: r.outOf, received: r.received, area: orNA(r.area) })),
+        rows: (res.ashtakoot.rows || []).map(r => ({ attribute: r.attribute, male: orNA(r.male), female: orNA(r.female), outOf: r.outOf, received: r.received, area: orNA((hi && r.areaHi) || r.area) })),
         hasTotal: !!res.ashtakoot.total,
         total: res.ashtakoot.total ? { outOf: res.ashtakoot.total.outOf, received: res.ashtakoot.total.received } : { outOf: "", received: "" }
       };
